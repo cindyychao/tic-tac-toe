@@ -1,14 +1,11 @@
 /*----- constants -----*/
 
-let cells = Array.from(document.getElementsByClassName('cell'));
-let playerText = document.getElementById('playerText');
-let restartBtn = document.getElementById('btn');
+const cells = Array.from(document.getElementsByClassName('cell'));
+const playerText = document.getElementById('playerText');
+const restartBtn = document.getElementById('btn');
 
 const player_O = "O";
 const player_X = "X";
-let currentPlayer = player_X;
-
-let spaces = [null, null, null, null, null, null, null, null, null];
 
 const winCombinations = [
     [0,1,2],
@@ -21,45 +18,60 @@ const winCombinations = [
     [2,5,8]
 ];
 
+/*----- state -----*/
 
-const startGame = () => {
-    cells.forEach(cell => cell.addEventListener('click', playerMove))
-}
+let currentPlayer = player_X;
+let spaces = Array(9).fill(null);
+let gameOver = false;
 
-  /*----- functions -----*/
+/*----- functions -----*/
 
-
-//function when cell is clicked (X or O)
+// Runs when a cell is clicked
 function playerMove(evt) {
-    const id = evt.target.id;
-    if (!spaces[id]){
-        spaces[id] = currentPlayer;
-        evt.target.innerText = currentPlayer; //make innertext x or o
-        currentPlayer = currentPlayer == player_X ? player_O : player_X;
+    const id = Number(evt.currentTarget.dataset.index);
+    if (gameOver || spaces[id]) return;
+
+    spaces[id] = currentPlayer;
+
+    const winningLine = playerHasWon();
+    if (winningLine) {
+        gameOver = true;
+        render(`${currentPlayer} wins!`, winningLine);
+    } else if (spaces.every(Boolean)) {
+        gameOver = true;
+        render("It's a tie");
+    } else {
+        currentPlayer = currentPlayer === player_X ? player_O : player_X;
+        render(`${currentPlayer}'s turn`);
     }
 }
 
-//not sure how to come up with the function
+// Returns the three winning positions, or undefined if nobody has won yet
 function playerHasWon() {
-// if the result satified one of the winconditions
-  // using forloop? foreach? to think
-    // if theres a winner: want to change h1 to O/X won message
-    // if no winner: change h1 text to tie
-};
-
-
-
-restartBtn.addEventListener('click', replay)
-
-// to reset everything after clicking the play again btn
-
-function replay() {
-    spaces.fill(null);
-    cells.forEach(cell => {
-        cell.innerText = '';
-    })
-    playerText = 'Tic Tac Toe';
-    currentPlayer = player_X;
+    return winCombinations.find(([a, b, c]) =>
+        spaces[a] && spaces[a] === spaces[b] && spaces[a] === spaces[c]
+    );
 }
 
-startGame();
+// Draws the board and message from the current state
+function render(message, winningLine = []) {
+    playerText.textContent = message;
+    cells.forEach((cell, i) => {
+        cell.textContent = spaces[i] || '';
+        cell.classList.toggle('win', winningLine.includes(i));
+        cell.setAttribute('aria-disabled', gameOver || Boolean(spaces[i]));
+        cell.setAttribute('aria-label', `Row ${Math.floor(i / 3) + 1}, column ${i % 3 + 1}: ${spaces[i] || 'empty'}`);
+    });
+}
+
+// Resets everything for a new game
+function replay() {
+    spaces.fill(null);
+    currentPlayer = player_X;
+    gameOver = false;
+    render('X goes first');
+}
+
+cells.forEach(cell => cell.addEventListener('click', playerMove));
+restartBtn.addEventListener('click', replay);
+replay();
